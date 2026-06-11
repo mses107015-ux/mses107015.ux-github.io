@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>APCS 裝飲料互動模擬</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; border: 1px solid #ccc; padding: 15px; border-radius: 8px; }
+        .canvas-container { position: relative; border-bottom: 3px solid #333; padding-bottom: 5px; }
+        canvas { background-color: #f9f9f9; }
+        .info { margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<h2>APCS o711 裝飲料 互動模擬器</h2>
+
+<div class="controls">
+    <div>下層寬 (w1): <input type="number" id="w1" value="10" min="1"></div>
+    <div>下層高 (h1): <input type="number" id="h1" value="10" min="1"></div>
+    <div>上層寬 (w2): <input type="number" id="w2" value="5" min="1"></div>
+    <div>上層高 (h2): <input type="number" id="h2" value="10" min="1"></div>
+    <div style="grid-column: span 2;">
+        每次加水量 (v): <input type="number" id="v" value="100">
+        <button onclick="addWater()">注入飲料</button>
+        <button onclick="reset()">清空杯子</button>
+    </div>
+</div>
+
+<div class="canvas-container">
+    <canvas id="cupCanvas" width="400" height="400"></canvas>
+</div>
+
+<div class="info" id="status">當前水位：0 cm | 當前水量：0 cm³</div>
+<div class="info" id="maxRise">最大上升高度：0 cm</div>
+
+<script>
+    const canvas = document.getElementById('cupCanvas');
+    const ctx = canvas.getContext('2d');
+    let currentVolume = 0;
+    let currentHeight = 0;
+    let maxRise = 0;
+
+    function draw() {
+        const w1 = parseFloat(document.getElementById('w1').value);
+        const h1 = parseFloat(document.getElementById('h1').value);
+        const w2 = parseFloat(document.getElementById('w2').value);
+        const h2 = parseFloat(document.getElementById('h2').value);
+        
+        const scale = 10; // 繪圖比例縮放
+        const centerX = canvas.width / 2;
+        const bottomY = canvas.height - 20;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 繪製杯子輪廓
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        
+        // 下層長方體
+        ctx.strokeRect(centerX - (w1 * scale) / 2, bottomY - (h1 * scale), w1 * scale, h1 * scale);
+        // 上層長方體
+        ctx.strokeRect(centerX - (w2 * scale) / 2, bottomY - (h1 + h2) * scale, w2 * scale, h2 * scale);
+
+        // 繪製液體 (藍色)
+        ctx.fillStyle = 'rgba(0, 150, 255, 0.6)';
+        if (currentHeight <= h1) {
+            // 水位在下層
+            ctx.fillRect(centerX - (w1 * scale) / 2, bottomY - (currentHeight * scale), w1 * scale, currentHeight * scale);
+        } else {
+            // 水位跨越到上層
+            // 畫滿下層
+            ctx.fillRect(centerX - (w1 * scale) / 2, bottomY - (h1 * scale), w1 * scale, h1 * scale);
+            // 畫上層部分
+            const topPartHeight = currentHeight - h1;
+            ctx.fillRect(centerX - (w2 * scale) / 2, bottomY - (currentHeight * scale), w2 * scale, topPartHeight * scale);
+        }
+    }
+
+    function addWater() {
+        const w1 = parseFloat(document.getElementById('w1').value);
+        const h1 = parseFloat(document.getElementById('h1').value);
+        const w2 = parseFloat(document.getElementById('w2').value);
+        const h2 = parseFloat(document.getElementById('h2').value);
+        const v = parseFloat(document.getElementById('v').value);
+
+        const area1 = w1 * w1;
+        const area2 = w2 * w2;
+        const maxV1 = area1 * h1;
+        const totalMaxV = maxV1 + (area2 * h2);
+        
+        const oldHeight = currentHeight;
+        let newVolume = currentVolume + v;
+        
+        // 當水杯滿時水位不再上升 [1]
+        if (newVolume > totalMaxV) newVolume = totalMaxV;
+
+        // 計算新高度
+        let newHeight;
+        if (newVolume <= maxV1) {
+            newHeight = newVolume / area1;
+        } else {
+            newHeight = h1 + (newVolume - maxV1) / area2;
+        }
+
+        const rise = newHeight - oldHeight;
+        if (rise > maxRise) maxRise = rise;
+
+        currentVolume = newVolume;
+        currentHeight = newHeight;
+
+        document.getElementById('status').innerText = `當前水位：${currentHeight.toFixed(2)} cm | 當前水量：${currentVolume.toFixed(2)} cm³`;
+        document.getElementById('maxRise').innerText = `最大上升高度：${maxRise.toFixed(2)} cm`;
+        
+        draw();
+    }
+
+    function reset() {
+        currentVolume = 0;
+        currentHeight = 0;
+        maxRise = 0;
+        document.getElementById('status').innerText = `當前水位：0 cm | 當前水量：0 cm³`;
+        document.getElementById('maxRise').innerText = `最大上升高度：0 cm`;
+        draw();
+    }
+
+    // 初始化繪圖
+    draw();
+</script>
+
+</body>
+</html>
